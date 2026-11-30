@@ -86,7 +86,7 @@ static void mminfo_unmap(struct user_client *client,
 		}
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0) || defined(RHEL8_9_PLUS) || defined(RHEL9_3_PLUS)
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 2, 0) || defined(RHEL8_9_PLUS) || defined(RHEL9_3_PLUS)
 static char *devnode(const struct device *dev, umode_t *mode)
 #else
 static char *devnode(struct device *dev, umode_t *mode)
