@@ -37,7 +37,8 @@ static const char priv_flags_str[PRIV_FLAGS_COUNT][ETH_GSTRING_LEN] = {
 	"use-supported-ss200-cable",
 	"los-lol-hide",
 	"r1-link-partner",
-	"loopback-host"
+	"loopback-host",
+	"fixed-llr-loop-time",
 };
 
 /* ethtool ops */
@@ -787,6 +788,13 @@ static int cxi_set_priv_flags(struct net_device *ndev, u32 flags)
                         dev->priv_flags |= CXI_ETH_PF_R1_LINK_PARTNER;
                 else
                         dev->priv_flags &= ~CXI_ETH_PF_R1_LINK_PARTNER;
+        }
+
+	if (changes & CXI_ETH_PF_LLR_FIXED_LOOP_TIME) {
+		if (flags & CXI_ETH_PF_LLR_FIXED_LOOP_TIME)
+                        dev->priv_flags |= CXI_ETH_PF_LLR_FIXED_LOOP_TIME;
+                else
+                        dev->priv_flags &= ~CXI_ETH_PF_LLR_FIXED_LOOP_TIME;
         }
 
 	return 0;

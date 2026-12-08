@@ -207,11 +207,17 @@ void cass_sl_mode_get(struct cass_dev *cass_dev, struct cxi_link_info *link_info
 	else
 		link_info->flags &= ~CXI_ETH_PF_USE_SUPPORTED_SS200_CABLE;
 
+	if (cass_dev->sl.llr_policy.options & SL_LLR_POLICY_OPT_FIXED_LOOP_TIME)
+		link_info->flags |= CXI_ETH_PF_LLR_FIXED_LOOP_TIME;
+	else
+		link_info->flags &= ~CXI_ETH_PF_LLR_FIXED_LOOP_TIME;
+
 	cxidev_dbg(&cass_dev->cdev,
-		   "sl mode get (type = %u, AN = %u, speed = %u, llr = %lu, fec = %u, LB = %lu, R1 = %u)\n",
+		   "sl mode get (type = %u, AN = %u, speed = %u, llr = %lu, fec = %u, LB = %lu, R1 = %u, fixed_llr_lt = %u)\n",
 		   link_info->port_type, link_info->autoneg, link_info->speed,
 		   link_info->flags & CXI_ETH_PF_LLR, !!(link_info->flags & CXI_ETH_PF_FEC_MONITOR),
-		   link_info->flags & SL_LOOPBACK_MODE, !!(link_info->flags & CXI_ETH_PF_R1_LINK_PARTNER));
+		   link_info->flags & SL_LOOPBACK_MODE, !!(link_info->flags & CXI_ETH_PF_R1_LINK_PARTNER),
+		   !!(link_info->flags & CXI_ETH_PF_LLR_FIXED_LOOP_TIME));
 }
 
 static void cass_sl_mode_set_autoneg_enable(struct cass_dev *cass_dev)
@@ -231,6 +237,7 @@ void cass_sl_mode_set(struct cass_dev *cass_dev, const struct cxi_link_info *lin
 	struct sl_link_config *link_config;
 	struct sl_link_policy *link_policy;
 	struct sl_lgrp_config *lgrp_config;
+	struct sl_llr_policy  *llr_policy;
 	u32                    autoneg_mode;
 	u32                    tech_mode;
 	bool                   is_mode_changed;
@@ -240,6 +247,7 @@ void cass_sl_mode_set(struct cass_dev *cass_dev, const struct cxi_link_info *lin
 	link_config = &cass_dev->sl.link_config;
 	link_policy = &cass_dev->sl.link_policy;
 	lgrp_config = &cass_dev->sl.lgrp_config;
+	llr_policy  = &cass_dev->sl.llr_policy;
 	is_mode_changed = false;
 
 	/* speed */
@@ -449,6 +457,25 @@ void cass_sl_mode_set(struct cass_dev *cass_dev, const struct cxi_link_info *lin
 			is_mode_changed = true;
 			break;
 		}
+	}
+
+	cxidev_dbg(&cass_dev->cdev, "sl mode set (fixed_loop_time = %u)\n",
+		   !!(link_info->flags & CXI_ETH_PF_LLR_FIXED_LOOP_TIME));
+	switch (link_info->flags & CXI_ETH_PF_LLR_FIXED_LOOP_TIME) {
+	case 0:
+		if (!(llr_policy->options & SL_LLR_POLICY_OPT_FIXED_LOOP_TIME))
+			break;
+		cxidev_dbg(&cass_dev->cdev, "sl mode set llr fixed loop time to no\n");
+		llr_policy->options &= ~SL_LLR_POLICY_OPT_FIXED_LOOP_TIME;
+		is_mode_changed = true;
+		break;
+	case CXI_ETH_PF_LLR_FIXED_LOOP_TIME:
+		if (llr_policy->options & SL_LLR_POLICY_OPT_FIXED_LOOP_TIME)
+			break;
+		cxidev_dbg(&cass_dev->cdev, "sl mode set llr fixed loop time to yes\n");
+		llr_policy->options |= SL_LLR_POLICY_OPT_FIXED_LOOP_TIME;
+		is_mode_changed = true;
+		break;
 	}
 
 	/* if anything changed bounce the link */
@@ -1061,6 +1088,9 @@ static void cass_sl_config_init(struct cass_dev *cass_dev)
 	cass_dev->sl.llr_config.ver              = SL_LLR_CONFIG_VER;
 	cass_dev->sl.llr_config.setup_timeout_ms = CASS_SL_LLR_SETUP_TIMEOUT_MS;
 	cass_dev->sl.llr_config.start_timeout_ms = CASS_SL_LLR_START_TIMEOUT_MS;
+
+	cass_dev->sl.llr_policy.magic   = SL_LLR_POLICY_MAGIC;
+	cass_dev->sl.llr_policy.ver     = SL_LLR_POLICY_VER;
 }
 
 static int cass_sl_uc_ops_set(struct cass_dev *cass_dev)
@@ -1363,6 +1393,13 @@ int cass_sl_link_up(struct cass_dev *cass_dev)
 		rtn = sl_llr_config_set(cass_dev->sl.llr, &cass_dev->sl.llr_config);
 		if (rtn != 0) {
 			cxidev_err(&cass_dev->cdev, "sl_llr_config_set failed [%d]\n", rtn);
+			goto out_mac_rx_stop;
+		}
+
+		/* policy */
+		rtn = sl_llr_policy_set(cass_dev->sl.llr, &cass_dev->sl.llr_policy);
+		if (rtn != 0) {
+			cxidev_err(&cass_dev->cdev, "sl_llr_policy_set failed [%d]\n", rtn);
 			goto out_mac_rx_stop;
 		}
 

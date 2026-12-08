@@ -43,6 +43,7 @@ struct cass_sl_dev {
 
 	struct sl_llr               *llr;
 	struct sl_llr_config         llr_config;
+	struct sl_llr_policy         llr_policy;
 	bool                         enable_llr;
 	u32                          llr_state;
 	struct sl_llr_data           llr_data;

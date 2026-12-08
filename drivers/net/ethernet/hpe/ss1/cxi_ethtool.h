@@ -26,9 +26,10 @@
 
 /* c2 only flags */
 #define CXI_ETH_PF_LOOPBACK_HOST             BIT(17) /* Host side loopback in the transceiver */
+#define CXI_ETH_PF_LLR_FIXED_LOOP_TIME       BIT(18) /* use fixed LLR loop time value on backplane */
 
-#define PRIV_FLAGS_COUNT 18
-#define C2_ONLY_PRIV_FLAGS_COUNT 1
+#define PRIV_FLAGS_COUNT 19
+#define C2_ONLY_PRIV_FLAGS_COUNT 2
 
 /* Ethtool loopback options for SL devices */
 #define SL_LOOPBACK_MODE (CXI_ETH_PF_LOOPBACK_SERDES | CXI_ETH_PF_LOOPBACK_HOST | CXI_ETH_PF_LOOPBACK_MEDIA)
